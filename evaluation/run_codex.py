@@ -5,12 +5,13 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
+import subprocess
 import tomllib
 from pathlib import Path
 
 from codex_client import CodexClient
 
-MODEL = "gpt-6.1-sol"
 BOUNDARY = (
     "This is a synthetic evaluation. For pack access use only gw_m4 MCP registry "
     "tools. You may use the native question tool when permitted by the supplied "
@@ -21,7 +22,23 @@ BOUNDARY = (
 )
 
 
-def command_for(installed: Path, root: Path) -> list[str]:
+def host_versions(root: Path, installed: Path) -> dict[str, str]:
+    """Package versions the registry host imports: the candidate plus .venv's locked groundworkers."""
+    probe = (
+        "import importlib.metadata as m, json; print(json.dumps("
+        "{p: m.version(p) for p in ('ohdsi-prompt-registry', 'groundworkers')}))"
+    )
+    result = subprocess.run(
+        [str(root / ".venv/bin/python"), "-c", probe],
+        env={**os.environ, "PYTHONPATH": str(installed)},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(result.stdout)
+
+
+def command_for(installed: Path, root: Path, model: str) -> list[str]:
     """Isolate registry access without modifying the user's client configuration."""
     config_path = Path.home() / ".codex" / "config.toml"
     config = tomllib.loads(config_path.read_text()) if config_path.exists() else {}
@@ -29,12 +46,10 @@ def command_for(installed: Path, root: Path) -> list[str]:
     for name in config.get("mcp_servers", {}):
         command.extend(["-c", f"mcp_servers.{name}.enabled=false"])
     settings = {
-        "model": MODEL,
+        "model": model,
         "mcp_servers.gw_m4.command": str(root / ".venv/bin/python"),
         "mcp_servers.gw_m4.args": [str(root / "evaluation/serve_registry.py")],
-        "mcp_servers.gw_m4.env.PYTHONPATH": (
-            f"{installed}:{root.parent.parent / 'groundworkers/src'}"
-        ),
+        "mcp_servers.gw_m4.env.PYTHONPATH": str(installed),
         # Only this known, bundled-only, read/validate/render server is trusted.
         "mcp_servers.gw_m4.default_tools_approval_mode": "approve",
     }
@@ -43,10 +58,12 @@ def command_for(installed: Path, root: Path) -> list[str]:
     return command
 
 
-async def run_case(client: CodexClient, case: dict, destination: Path) -> dict:
+async def run_case(
+    client: CodexClient, case: dict, destination: Path, model: str
+) -> dict:
     record = {"scenario": case["id"], "fixture": case, "turns": []}
     try:
-        thread = await client.thread(MODEL)
+        thread = await client.thread(model)
         for index, turn in enumerate(case["turns"]):
             prompt = (BOUNDARY if index == 0 else "") + turn["text"]
             result = await client.turn(
@@ -73,15 +90,28 @@ async def repetition(args: argparse.Namespace, cases: list[dict], number: int) -
     destination = args.output / f"rep-{number}"
     destination.mkdir(parents=True, exist_ok=True)
     root = Path(__file__).absolute().parent.parent
-    client = CodexClient(command_for(args.installed, root), args.cwd, destination)
+    client = CodexClient(
+        command_for(args.installed, root, args.model),
+        args.cwd,
+        destination,
+    )
     try:
         await client.start()
         (destination / "client.json").write_text(
-            json.dumps({"model": MODEL, "initialize": client.initialize}, indent=2)
+            json.dumps(
+                {
+                    "model": args.model,
+                    "host_versions": host_versions(root, args.installed),
+                    "initialize": client.initialize,
+                },
+                indent=2,
+            )
             + "\n"
         )
         for case in cases:
-            result = await run_case(client, case, destination / f"{case['id']}.json")
+            result = await run_case(
+                client, case, destination / f"{case['id']}.json", args.model
+            )
             print(
                 f"rep={number} scenario={case['id']} "
                 f"turns_completed={result['turns_completed']}",
@@ -115,6 +145,7 @@ def main() -> None:
     parser.add_argument("--fixtures", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cwd", type=Path, required=True)
+    parser.add_argument("--model", required=True, help="Model ID to evaluate. Required: choose deliberately, a full matrix is 42+ runs")
     parser.add_argument("--scenario", action="append")
     parser.add_argument("--repetitions", type=int, choices=range(1, 4), default=3)
     parser.add_argument("--workers", type=int, choices=range(1, 4), default=1)

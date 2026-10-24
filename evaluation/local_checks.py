@@ -15,6 +15,7 @@ from typing import Any
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.types import CallToolResult
+from run_codex import host_versions
 
 SELECTIONS = (
     {
@@ -177,11 +178,10 @@ async def process_run(
 
 async def exercise(python: Path, installed: Path, output: Path) -> None:
     root = Path(__file__).resolve().parents[1]
-    groundworkers = root.parents[1] / "groundworkers" / "src"
     parameters = StdioServerParameters(
         command=str(python),
         args=[str(root / "evaluation/serve_registry.py")],
-        env={**os.environ, "PYTHONPATH": f"{installed}:{groundworkers}"},
+        env={**os.environ, "PYTHONPATH": str(installed)},
     )
     with output.with_suffix(".stderr").open("w") as errlog:
         runs = [
@@ -196,6 +196,7 @@ async def exercise(python: Path, installed: Path, output: Path) -> None:
     ]
     summary = {
         "scope": "Installed wheel in real stdio Groundworkers MCP processes; no model, UI, or conversation adherence evidence",
+        "host_versions": host_versions(root, installed),
         "cold_processes": 3,
         "retrieval_calls": sum(len(run["samples"]) for run in runs),
         "optional_reference_bodies_in_routine_retrieval": 0,
@@ -223,7 +224,7 @@ def main() -> None:
     parser.add_argument("--installed", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    asyncio.run(exercise(Path(sys.executable), args.installed, args.output))
+    asyncio.run(exercise(Path(sys.executable), args.installed.absolute(), args.output))
 
 
 if __name__ == "__main__":
