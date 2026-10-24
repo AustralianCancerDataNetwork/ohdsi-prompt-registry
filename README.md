@@ -23,3 +23,20 @@ For study-design work, see [Working on a research question](docs/research-questi
 - [Development](docs/development.md): local checks, documentation builds, and releases.
 
 Python integrations are covered by the [API reference](docs/reference.md). Contribution and labelling rules are in [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
+## Contract owners
+
+Owned here
+
+| Contract | Where it is defined | Who consumes it |
+|---|---|---|
+| Pack format, loading, validation, rendering and content delivery | [Manifest models](src/ohdsi_prompt_registry/manifest.py), [loader](src/ohdsi_prompt_registry/catalogue.py), [validation](src/ohdsi_prompt_registry/validation.py), [rendering](src/ohdsi_prompt_registry/render.py), [content envelope](src/ohdsi_prompt_registry/content.py) | Pack authors and registry clients |
+| Elicitation request/result pair | [Request schema](src/ohdsi_prompt_registry/packs/user-elicitation/request.schema.json), [result schema](src/ohdsi_prompt_registry/packs/user-elicitation/result.schema.json), [pair validator](src/ohdsi_prompt_registry/elicitation.py) | Agents and hosts collecting answers |
+| Workflow context | [Context schema](src/ohdsi_prompt_registry/packs/workflow-management/context.schema.json) | Agents coordinating workflow decisions |
+| StudyIntent draft and final | [Draft schema](src/ohdsi_prompt_registry/packs/ohdsi-question-templates/study-intent.schema.json); [final schema](src/ohdsi_prompt_registry/packs/ohdsi-question-templates/study-intent-final.schema.json) | Research-question clients; [author tests](tests/test_research_pilot.py) keep catalogue guidance aligned |
+
+Consumed from elsewhere
+
+| Contract | Owner repo | How this repo conforms |
+|---|---|---|
+| Plugin interfaces | [groundworkers](https://github.com/AustralianCancerDataNetwork/groundworkers#contract-owners) | [plugin.py](src/ohdsi_prompt_registry/plugin.py) imports host types and implements registration and readiness |
