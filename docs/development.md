@@ -45,4 +45,4 @@ git config core.hooksPath .githooks
 
 ## Groundworkers dependency
 
-The registry integrates through the Groundworkers plugin interface. Its declared dependency is `groundworkers[tui]>=0.7,<1`; use the dependency constraints in `pyproject.toml` when preparing a compatible environment. Install the registry and content distributions into the environment that runs the host, and restart it after changing plugin or pack registration.
+The registry integrates through the Groundworkers plugin interface. Its declared dependency is `groundworkers[tui]>=0.13.1,<1`; use the dependency constraints in `pyproject.toml` when preparing a compatible environment. Install the registry and content distributions into the environment that runs the host, and restart it after changing plugin or pack registration.
