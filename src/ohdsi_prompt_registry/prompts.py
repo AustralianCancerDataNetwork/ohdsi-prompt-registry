@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from groundworkers.base import PromptArgument
+from groundworkers.plugins import PromptArgument
 
 from ohdsi_prompt_registry.service import PromptDefinition, PromptRegistryService
 
