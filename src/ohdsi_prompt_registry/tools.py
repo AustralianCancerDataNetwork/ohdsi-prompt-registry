@@ -81,7 +81,7 @@ def _schema_reader(
 def register_capability_tools(server: Any, service: PromptRegistryService) -> None:
     """Register selected content and paired interaction checks."""
 
-    @server.tool("ohdsi_prompt_registry_get")
+    @server.tool("ohdsi_prompt_registry_get", effect_class="read")
     def ohdsi_prompt_registry_get(
         pack: str,
         key: str = "instructions",
@@ -96,7 +96,7 @@ def register_capability_tools(server: Any, service: PromptRegistryService) -> No
         """
         return get_content(service, pack, key, kind, arguments)
 
-    @server.tool("ohdsi_prompt_registry_validate_elicitation")
+    @server.tool("ohdsi_prompt_registry_validate_elicitation", effect_class="read")
     def ohdsi_prompt_registry_validate_elicitation(
         request: str, result: str
     ) -> dict[str, Any]:
@@ -115,7 +115,7 @@ def register_tools(
     """Register resource-blind discovery/link tools and readiness status."""
     register_capability_tools(server, service)
 
-    @server.tool("ohdsi_prompt_registry_catalogue")
+    @server.tool("ohdsi_prompt_registry_catalogue", effect_class="read")
     def ohdsi_prompt_registry_catalogue(
         tags: list[str] | None = None,
     ) -> dict[str, Any]:
@@ -123,7 +123,7 @@ def register_tools(
 
         return service.catalogue(tags)
 
-    @server.tool("ohdsi_prompt_registry_links")
+    @server.tool("ohdsi_prompt_registry_links", effect_class="read")
     def ohdsi_prompt_registry_links(pack: str) -> CallToolResult:
         """Return protocol-native links for every published resource in one pack."""
 
@@ -144,7 +144,7 @@ def register_tools(
             structuredContent={"links": plain_links},
         )
 
-    @server.tool("ohdsi_prompt_registry_validate")
+    @server.tool("ohdsi_prompt_registry_validate", effect_class="read")
     def ohdsi_prompt_registry_validate(
         pack: str,
         schema: str,
@@ -154,7 +154,7 @@ def register_tools(
 
         return service.validate(pack, schema, document)
 
-    @server.tool("ohdsi_prompt_registry_render")
+    @server.tool("ohdsi_prompt_registry_render", effect_class="read")
     def ohdsi_prompt_registry_render(
         pack: str,
         render: str,
@@ -165,7 +165,7 @@ def register_tools(
 
         return service.render(pack, render, document, format)
 
-    @server.tool("ohdsi_prompt_registry_status")
+    @server.tool("ohdsi_prompt_registry_status", effect_class="read")
     def ohdsi_prompt_registry_status() -> dict[str, object]:
         """Return the same read-only readiness report used by the host UI."""
 
